@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/data/mock_data.dart';
-import '../../core/services/auth_service.dart';
+import '../../core/models/app_notification.dart';
+import '../../core/services/app_repository.dart';
 import '../../core/models/payslip.dart';
 import '../../shared/widgets/app_widgets.dart';
 
@@ -24,9 +24,8 @@ class _PayrollScreenState extends State<PayrollScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
-    final uid = AuthService.instance.currentEmployee.id;
-    _payslips = MockData.payslips.where((p) => p.employeeId == uid).toList();
-    if (_payslips.isEmpty) _payslips = MockData.payslips;
+    final uid = AppRepository.instance.currentEmployee.id;
+    _payslips = AppRepository.instance.payslipsFor(uid);
   }
 
   @override
@@ -122,6 +121,8 @@ class _PayrollScreenState extends State<PayrollScreen>
           _buildPayslipSelector(),
           const SizedBox(height: 16),
           _buildNetSalaryCard(),
+          const SizedBox(height: 12),
+          _buildPayslipActions(),
           const SizedBox(height: 16),
           _buildBreakdownCard(),
           const SizedBox(height: 16),
@@ -264,6 +265,44 @@ class _PayrollScreenState extends State<PayrollScreen>
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPayslipActions() {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _showPayrollAction('Payslip preview opened'),
+            icon: const Icon(Icons.visibility_rounded, size: 18),
+            label: const Text('Preview'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: () => _showPayrollAction('Payslip export prepared'),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('Export'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showPayrollAction(String message) {
+    AppRepository.instance.addInfoNotification(
+      title: 'Payroll action',
+      body: '$message for ${_currentPayslip.period}.',
+      target: NotificationTarget.payroll,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$message for ${_currentPayslip.period}',
+            style: AppTextStyles.body2.copyWith(color: Colors.white)),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -520,7 +559,7 @@ class _PayrollScreenState extends State<PayrollScreen>
   }
 
   Widget _buildAttendanceTab() {
-    final records = MockData.attendance;
+    final records = AppRepository.instance.attendance;
     final fmt = DateFormat('EEEE, d MMMM');
     final timeFmt = DateFormat('HH:mm');
     final totalHours = records.fold(0.0, (s, r) => s + r.hoursWorked);
@@ -590,7 +629,7 @@ class _PayrollScreenState extends State<PayrollScreen>
                                     color: AppColors.danger))
                           else
                             Text(
-                              '${r.checkIn != null ? timeFmt.format(r.checkIn!) : "--:--"} → ${r.checkOut != null ? timeFmt.format(r.checkOut!) : "--:--"}',
+                              '${r.checkIn != null ? timeFmt.format(r.checkIn!) : "--:--"} -> ${r.checkOut != null ? timeFmt.format(r.checkOut!) : "--:--"}',
                               style: AppTextStyles.body2,
                             ),
                         ],

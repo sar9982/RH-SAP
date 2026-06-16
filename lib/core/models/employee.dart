@@ -41,6 +41,42 @@ class Employee {
     required this.performanceScore,
   });
 
+  Employee copyWith({
+    String? id,
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? phone,
+    String? position,
+    Department? department,
+    EmployeeStatus? status,
+    ContractType? contractType,
+    DateTime? hireDate,
+    double? salary,
+    String? managerId,
+    String? avatarColor,
+    int? leaveBalance,
+    double? performanceScore,
+  }) {
+    return Employee(
+      id: id ?? this.id,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      position: position ?? this.position,
+      department: department ?? this.department,
+      status: status ?? this.status,
+      contractType: contractType ?? this.contractType,
+      hireDate: hireDate ?? this.hireDate,
+      salary: salary ?? this.salary,
+      managerId: managerId ?? this.managerId,
+      avatarColor: avatarColor ?? this.avatarColor,
+      leaveBalance: leaveBalance ?? this.leaveBalance,
+      performanceScore: performanceScore ?? this.performanceScore,
+    );
+  }
+
   String get fullName => '$firstName $lastName';
 
   String get initials =>

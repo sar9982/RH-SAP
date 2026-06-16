@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/models/leave_request.dart';
+import '../../core/services/app_repository.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class LeaveRequestForm extends StatefulWidget {
@@ -73,9 +74,38 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
       );
       return;
     }
+    if (_endDate!.isBefore(_startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('End date must be after start date',
+              style: AppTextStyles.body2.copyWith(color: Colors.white)),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    if (_selectedType == LeaveType.annual &&
+        _durationDays > AppRepository.instance.currentEmployee.leaveBalance) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Not enough leave balance for this request',
+              style: AppTextStyles.body2.copyWith(color: Colors.white)),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     setState(() => _isSubmitting = true);
     await Future.delayed(const Duration(milliseconds: 1200));
     if (mounted) {
+      AppRepository.instance.submitLeaveRequest(
+        type: _selectedType,
+        startDate: _startDate!,
+        endDate: _endDate!,
+        reason: _reasonController.text,
+      );
       setState(() => _isSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

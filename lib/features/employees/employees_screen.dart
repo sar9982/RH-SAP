@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/data/mock_data.dart';
 import '../../core/models/employee.dart';
+import '../../core/services/app_repository.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class EmployeesScreen extends StatefulWidget {
@@ -37,7 +37,7 @@ class _EmployeesScreenState extends State<EmployeesScreen>
   }
 
   List<Employee> get _filtered {
-    return MockData.employees.where((e) {
+    return AppRepository.instance.employees.where((e) {
       final matchesQuery = _query.isEmpty ||
           e.fullName.toLowerCase().contains(_query) ||
           e.email.toLowerCase().contains(_query) ||
@@ -52,7 +52,9 @@ class _EmployeesScreenState extends State<EmployeesScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AnimatedBuilder(
+      animation: AppRepository.instance,
+      builder: (context, _) => Scaffold(
       backgroundColor: AppColors.surface,
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
@@ -77,7 +79,7 @@ class _EmployeesScreenState extends State<EmployeesScreen>
                         style: AppTextStyles.heading1
                             .copyWith(color: Colors.white)),
                     Text(
-                      '${MockData.employees.length} employees',
+                      '${AppRepository.instance.employees.length} employees',
                       style: AppTextStyles.body2
                           .copyWith(color: Colors.white60),
                     ),
@@ -180,6 +182,7 @@ class _EmployeesScreenState extends State<EmployeesScreen>
         label: Text('Add Employee',
             style: AppTextStyles.button.copyWith(fontSize: 14)),
       ),
+      ),
     );
   }
 
@@ -202,15 +205,14 @@ class _EmployeesScreenState extends State<EmployeesScreen>
   }
 
   void _showAddEmployee(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Add employee feature coming soon',
-            style: AppTextStyles.body2.copyWith(color: Colors.white)),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (_) => const _AddEmployeeSheet(),
     );
   }
 }
@@ -324,6 +326,186 @@ class _EmployeeCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AddEmployeeSheet extends StatefulWidget {
+  const _AddEmployeeSheet();
+
+  @override
+  State<_AddEmployeeSheet> createState() => _AddEmployeeSheetState();
+}
+
+class _AddEmployeeSheetState extends State<_AddEmployeeSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _position = TextEditingController();
+  final _salary = TextEditingController();
+  Department _department = Department.it;
+  ContractType _contractType = ContractType.cdi;
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _position.dispose();
+    _salary.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    final employee = AppRepository.instance.addEmployee(
+      firstName: _firstName.text,
+      lastName: _lastName.text,
+      email: _email.text,
+      phone: _phone.text,
+      position: _position.text,
+      department: _department,
+      contractType: _contractType,
+      salary: double.parse(_salary.text),
+    );
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${employee.fullName} added successfully',
+            style: AppTextStyles.body2.copyWith(color: Colors.white)),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Add Employee', style: AppTextStyles.heading2),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _TextInput(label: 'First name', controller: _firstName)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _TextInput(label: 'Last name', controller: _lastName)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _TextInput(
+                label: 'Email',
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) return 'Required';
+                  if (!value.contains('@')) return 'Invalid email';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              _TextInput(label: 'Phone', controller: _phone),
+              const SizedBox(height: 10),
+              _TextInput(label: 'Position', controller: _position),
+              const SizedBox(height: 10),
+              _TextInput(
+                label: 'Monthly salary',
+                controller: _salary,
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  final salary = double.tryParse(value ?? '');
+                  if (salary == null || salary <= 0) return 'Enter a valid salary';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<Department>(
+                      value: _department,
+                      decoration: const InputDecoration(labelText: 'Department'),
+                      items: Department.values
+                          .map((d) => DropdownMenuItem(
+                                value: d,
+                                child: Text(d.name.toUpperCase()),
+                              ))
+                          .toList(),
+                      onChanged: (value) => setState(() => _department = value!),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<ContractType>(
+                      value: _contractType,
+                      decoration: const InputDecoration(labelText: 'Contract'),
+                      items: ContractType.values
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c.name.toUpperCase()),
+                              ))
+                          .toList(),
+                      onChanged: (value) => setState(() => _contractType = value!),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _submit,
+                  child: Text('Save Employee', style: AppTextStyles.button),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TextInput extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+
+  const _TextInput({
+    required this.label,
+    required this.controller,
+    this.keyboardType,
+    this.validator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(labelText: label),
+      validator: validator ??
+          (value) {
+            if (value == null || value.trim().isEmpty) return 'Required';
+            return null;
+          },
     );
   }
 }

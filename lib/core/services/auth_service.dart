@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart';
 import '../models/user_account.dart';
 import '../models/employee.dart';
 import '../data/mock_data.dart';
 
-class AuthService {
+class AuthService extends ChangeNotifier {
   AuthService._();
   static final AuthService instance = AuthService._();
 
@@ -90,13 +91,17 @@ class AuthService {
         return 'Incorrect password.';
       }
       _currentAccount = account;
+      notifyListeners();
       return null;
     } catch (_) {
       return 'No account found for this email.';
     }
   }
 
-  void logout() => _currentAccount = null;
+  void logout() {
+    _currentAccount = null;
+    notifyListeners();
+  }
 
   static List<UserAccount> get allAccounts => _accounts;
 }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/data/mock_data.dart';
 import '../../core/models/leave_request.dart';
+import '../../core/services/app_repository.dart';
 import '../../core/services/auth_service.dart';
 import '../../shared/widgets/app_widgets.dart';
 
@@ -17,22 +17,13 @@ class LeaveScreen extends StatefulWidget {
 class _LeaveScreenState extends State<LeaveScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabCtrl;
-  late List<LeaveRequest> _myRequests;
-  late List<LeaveRequest> _teamRequests;
   late bool _isManager;
 
   @override
   void initState() {
     super.initState();
     final auth = AuthService.instance;
-    final myId = auth.currentEmployee.id;
     _isManager = auth.isManager;
-    _myRequests = MockData.leaveRequests
-        .where((l) => l.employeeId == myId)
-        .toList();
-    _teamRequests = MockData.leaveRequests
-        .where((l) => l.employeeId != myId)
-        .toList();
     _tabCtrl = TabController(length: _isManager ? 2 : 1, vsync: this);
   }
 
@@ -44,10 +35,17 @@ class _LeaveScreenState extends State<LeaveScreen>
 
   @override
   Widget build(BuildContext context) {
-    final employee = AuthService.instance.currentEmployee;
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: NestedScrollView(
+    return AnimatedBuilder(
+      animation: AppRepository.instance,
+      builder: (context, _) {
+        final employee = AppRepository.instance.currentEmployee;
+        final myRequests = AppRepository.instance.leaveRequestsFor(employee.id);
+        final teamRequests =
+            AppRepository.instance.teamLeaveRequestsFor(employee.id);
+
+        return Scaffold(
+          backgroundColor: AppColors.surface,
+          body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
           SliverAppBar(
             pinned: true,
@@ -91,7 +89,7 @@ class _LeaveScreenState extends State<LeaveScreen>
                             _LeaveCountBubble(
                               label: 'Pending',
                               value:
-                                  '${_myRequests.where((l) => l.status == LeaveStatus.pending).length}',
+                                  '${myRequests.where((l) => l.status == LeaveStatus.pending).length}',
                               icon: Icons.pending_actions_rounded,
                               color: const Color(0xFFFFA726),
                             ),
@@ -128,23 +126,24 @@ class _LeaveScreenState extends State<LeaveScreen>
             ),
           ),
         ],
-        body: TabBarView(
-          controller: _tabCtrl,
-          children: [
-            _RequestList(requests: _myRequests, isMyList: true),
-            if (_isManager)
-              _RequestList(requests: _teamRequests, isMyList: false),
-          ],
+          body: TabBarView(
+            controller: _tabCtrl,
+            children: [
+              _RequestList(requests: myRequests, isMyList: true),
+              if (_isManager)
+                _RequestList(requests: teamRequests, isMyList: false),
+            ],
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/leave/new'),
-        backgroundColor: AppColors.primary,
-        icon:
-            const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text('New Request',
-            style: AppTextStyles.button.copyWith(fontSize: 14)),
-      ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/leave/new'),
+          backgroundColor: AppColors.primary,
+          icon: const Icon(Icons.add_rounded, color: Colors.white),
+          label: Text('New Request',
+              style: AppTextStyles.button.copyWith(fontSize: 14)),
+        ),
+      );
+      },
     );
   }
 }
@@ -275,7 +274,7 @@ class _LeaveCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${fmt.format(request.startDate)} → ${fmt.format(request.endDate)}',
+                  '${fmt.format(request.startDate)} -> ${fmt.format(request.endDate)}',
                   style: AppTextStyles.body2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -333,6 +332,44 @@ class _LeaveCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+          if (request.status == LeaveStatus.pending) ...[
+            const SizedBox(height: 12),
+            if (showEmployee && AuthService.instance.isManager)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => AppRepository.instance
+                          .reviewLeaveRequest(request.id, LeaveStatus.rejected),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Reject'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => AppRepository.instance
+                          .reviewLeaveRequest(request.id, LeaveStatus.approved),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text('Approve'),
+                    ),
+                  ),
+                ],
+              )
+            else if (!showEmployee)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      AppRepository.instance.cancelLeaveRequest(request.id),
+                  icon: const Icon(Icons.cancel_outlined, size: 18),
+                  label: const Text('Cancel request'),
+                ),
+              ),
           ],
         ],
       ),

@@ -3,9 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/data/mock_data.dart';
 import '../../core/models/employee.dart';
 import '../../core/models/leave_request.dart';
+import '../../core/services/app_repository.dart';
 import '../../core/services/auth_service.dart';
 import '../../shared/widgets/app_widgets.dart';
 
@@ -27,49 +27,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthService.instance;
-    final employee = auth.currentEmployee;
-    final isManager = auth.isManager;
-    final now = DateTime.now();
-    final greeting = _greeting();
+    return AnimatedBuilder(
+      animation: AppRepository.instance,
+      builder: (context, _) {
+        final auth = AuthService.instance;
+        final employee = AppRepository.instance.currentEmployee;
+        final isManager = auth.isManager;
+        final now = DateTime.now();
+        final greeting = _greeting();
 
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          _buildAppBar(employee, greeting, now),
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                if (isManager) _buildRoleBanner(true) else _buildRoleBanner(false),
-                const SizedBox(height: 16),
-                _buildQuickActions(context, isManager),
-                const SizedBox(height: 20),
-                if (isManager) ...[
-                  _buildStatsGrid(context),
-                  const SizedBox(height: 20),
-                  _buildAttendanceCard(employee),
-                  const SizedBox(height: 20),
-                  _buildHeadcountChart(),
-                  const SizedBox(height: 20),
-                  _buildPendingLeaveSection(context),
-                  const SizedBox(height: 20),
-                  _buildBirthdays(),
-                ] else ...[
-                  _buildMyStatsGrid(context, employee),
-                  const SizedBox(height: 20),
-                  _buildAttendanceCard(employee),
-                  const SizedBox(height: 20),
-                  _buildMyLeaveCard(context, employee),
-                ],
-                const SizedBox(height: 80),
-              ]),
-            ),
+        return Scaffold(
+          backgroundColor: AppColors.surface,
+          body: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              _buildAppBar(employee, greeting, now),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    if (isManager)
+                      _buildRoleBanner(true)
+                    else
+                      _buildRoleBanner(false),
+                    const SizedBox(height: 16),
+                    _buildQuickActions(context, isManager),
+                    const SizedBox(height: 20),
+                    if (isManager) ...[
+                      _buildStatsGrid(context),
+                      const SizedBox(height: 20),
+                      _buildAttendanceCard(employee),
+                      const SizedBox(height: 20),
+                      _buildHeadcountChart(),
+                      const SizedBox(height: 20),
+                      _buildPendingLeaveSection(context),
+                      const SizedBox(height: 20),
+                      _buildBirthdays(),
+                    ] else ...[
+                      _buildMyStatsGrid(context, employee),
+                      const SizedBox(height: 20),
+                      _buildAttendanceCard(employee),
+                      const SizedBox(height: 20),
+                      _buildMyLeaveCard(context, employee),
+                    ],
+                    const SizedBox(height: 80),
+                  ]),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -215,8 +223,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Expanded(
             child: Text(
               isManager
-                  ? 'Logged in as HR Manager — full access'
-                  : 'Logged in as Employee — personal view',
+                  ? 'Logged in as HR Manager - full access'
+                  : 'Logged in as Employee - personal view',
               style: AppTextStyles.body2.copyWith(
                 color: isManager ? AppColors.primary : AppColors.accent,
                 fontWeight: FontWeight.w600,
@@ -230,7 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMyStatsGrid(BuildContext context, dynamic employee) {
-    final myLeaves = MockData.leaveRequests
+    final myLeaves = AppRepository.instance.leaveRequests
         .where((l) => l.employeeId == employee.id)
         .toList();
     final pendingCount =
@@ -284,7 +292,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMyLeaveCard(BuildContext context, dynamic employee) {
-    final myLeaves = MockData.leaveRequests
+    final myLeaves = AppRepository.instance.leaveRequests
         .where((l) => l.employeeId == employee.id)
         .take(3)
         .toList();
@@ -332,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(width: 10),
                     Expanded(child: Text(l.typeLabel, style: AppTextStyles.body2, overflow: TextOverflow.ellipsis)),
                     Flexible(
-                      child: Text('${fmt.format(l.startDate)} – ${fmt.format(l.endDate)}',
+                      child: Text('${fmt.format(l.startDate)} - ${fmt.format(l.endDate)}',
                           style: AppTextStyles.caption, overflow: TextOverflow.ellipsis),
                     ),
                     const SizedBox(width: 8),
@@ -412,21 +420,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             StatCard(
               title: 'Total Employees',
-              value: '${MockData.employees.length}',
+              value: '${AppRepository.instance.employees.length}',
               icon: Icons.people_rounded,
               color: AppColors.primary,
               subtitle: '+2 this month',
             ),
             StatCard(
               title: 'Active Today',
-              value: '${MockData.activeCount}',
+              value: '${AppRepository.instance.activeCount}',
               icon: Icons.check_circle_rounded,
               color: AppColors.success,
-              subtitle: '${MockData.onLeaveCount} on leave',
+              subtitle: '${AppRepository.instance.onLeaveCount} on leave',
             ),
             StatCard(
               title: 'Pending Leaves',
-              value: '${MockData.pendingLeaveCount}',
+              value: '${AppRepository.instance.pendingLeaveCount}',
               icon: Icons.pending_actions_rounded,
               color: AppColors.warning,
               subtitle: 'Needs review',
@@ -434,7 +442,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             StatCard(
               title: 'My Leave Balance',
-              value: '${MockData.currentEmployee.leaveBalance}d',
+              value: '${AppRepository.instance.currentEmployee.leaveBalance}d',
               icon: Icons.beach_access_rounded,
               color: AppColors.accent,
               subtitle: 'Days remaining',
@@ -446,7 +454,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildAttendanceCard(dynamic employee) {
-    final records = MockData.attendance;
+    final records = AppRepository.instance.attendance;
     final totalHours =
         records.fold<double>(0, (sum, r) => sum + r.hoursWorked);
     final avgHours = totalHours / records.length;
@@ -558,7 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildHeadcountChart() {
-    final data = MockData.employeesByDepartment;
+    final data = AppRepository.instance.employeesByDepartment;
     final colors = [
       AppColors.primary,
       AppColors.accent,
@@ -677,7 +685,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildPendingLeaveSection(BuildContext context) {
-    final pending = MockData.leaveRequests
+    final pending = AppRepository.instance.leaveRequests
         .where((l) => l.status == LeaveStatus.pending)
         .toList();
 
@@ -913,7 +921,7 @@ class _PendingLeaveCardState extends State<_PendingLeaveCard> {
               children: [
                 Text(l.employeeName, style: AppTextStyles.body1),
                 Text(
-                  '${l.typeLabel} • ${fmt.format(l.startDate)} – ${fmt.format(l.endDate)} (${l.durationDays}d)',
+                  '${l.typeLabel} - ${fmt.format(l.startDate)} - ${fmt.format(l.endDate)} (${l.durationDays}d)',
                   style: AppTextStyles.body2,
                 ),
               ],

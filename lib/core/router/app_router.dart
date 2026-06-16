@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../services/auth_service.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -13,6 +14,17 @@ import '../../features/notifications/notifications_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/login',
+  refreshListenable: AuthService.instance,
+  redirect: (context, state) {
+    final isLoggedIn = AuthService.instance.isLoggedIn;
+    final isLoggingIn = state.matchedLocation == '/login';
+    final isManagerRoute = state.matchedLocation.startsWith('/employees');
+
+    if (!isLoggedIn && !isLoggingIn) return '/login';
+    if (isLoggedIn && isLoggingIn) return '/dashboard';
+    if (isManagerRoute && !AuthService.instance.isManager) return '/dashboard';
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/login',

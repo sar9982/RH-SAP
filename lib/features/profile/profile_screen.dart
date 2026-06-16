@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/app_repository.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -9,29 +10,34 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final employee = AuthService.instance.currentEmployee;
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: CustomScrollView(
-        slivers: [
-          _buildHeader(context, employee),
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildStatsRow(employee),
-                const SizedBox(height: 16),
-                _buildMenuSection(context),
-                const SizedBox(height: 16),
-                _buildAppInfo(),
-                const SizedBox(height: 16),
-                _buildSignOut(context),
-                const SizedBox(height: 40),
-              ]),
-            ),
+    return AnimatedBuilder(
+      animation: AppRepository.instance,
+      builder: (context, _) {
+        final employee = AppRepository.instance.currentEmployee;
+        return Scaffold(
+          backgroundColor: AppColors.surface,
+          body: CustomScrollView(
+            slivers: [
+              _buildHeader(context, employee),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildStatsRow(employee),
+                    const SizedBox(height: 16),
+                    _buildMenuSection(context),
+                    const SizedBox(height: 16),
+                    _buildAppInfo(context),
+                    const SizedBox(height: 16),
+                    _buildSignOut(context),
+                    const SizedBox(height: 40),
+                  ]),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -155,14 +161,15 @@ class ProfileScreen extends StatelessWidget {
         label: 'Personal Information',
         subtitle: 'View & edit your details',
         color: AppColors.primary,
-        onTap: () {},
+        onTap: () => _showPersonalInfo(context),
       ),
       _MenuItem(
         icon: Icons.lock_outline_rounded,
         label: 'Security',
         subtitle: 'Password, 2FA',
         color: AppColors.accent,
-        onTap: () {},
+        onTap: () => _showInfo(context, 'Security',
+            'Password change and 2FA are ready to connect to the backend authentication module.'),
       ),
       _MenuItem(
         icon: Icons.notifications_outlined,
@@ -176,14 +183,16 @@ class ProfileScreen extends StatelessWidget {
         label: 'Language',
         subtitle: 'English (EN)',
         color: AppColors.success,
-        onTap: () {},
+        onTap: () => _showInfo(context, 'Language',
+            'Language preference saved locally for this demo. Full i18n can be connected next.'),
       ),
       _MenuItem(
         icon: Icons.help_outline_rounded,
         label: 'Help & Support',
         subtitle: 'FAQs, contact us',
         color: AppColors.pending,
-        onTap: () {},
+        onTap: () => _showInfo(context, 'Help & Support',
+            'Support ticket flow is available as a backend endpoint in the next phase.'),
       ),
     ];
 
@@ -250,7 +259,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAppInfo() {
+  Widget _buildAppInfo(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -286,7 +295,8 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () {},
+            onPressed: () => _showInfo(context, 'What\'s new',
+                'This build adds working local actions for employees, leave requests, payroll, notifications, profile, and route protection.'),
             child: Text(
               'What\'s new',
               style: AppTextStyles.body2.copyWith(
@@ -294,6 +304,75 @@ class ProfileScreen extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPersonalInfo(BuildContext context) {
+    final employee = AppRepository.instance.currentEmployee;
+    final phone = TextEditingController(text: employee.phone);
+    final position = TextEditingController(text: employee.position);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Personal Information', style: AppTextStyles.heading2),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: phone,
+              decoration: const InputDecoration(labelText: 'Phone'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: position,
+              decoration: const InputDecoration(labelText: 'Position'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              AppRepository.instance.updateCurrentEmployeeContact(
+                phone: phone.text,
+                position: position.text,
+              );
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Profile updated',
+                      style: AppTextStyles.body2.copyWith(color: Colors.white)),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInfo(BuildContext context, String title, String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: AppTextStyles.heading2),
+        content: Text(message, style: AppTextStyles.body1),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
           ),
         ],
       ),

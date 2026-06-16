@@ -216,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ]),
                           const SizedBox(height: 14),
                           _QuickLoginChip(
-                            label: '👔 HR Manager',
+                            label: 'HR Manager',
                             subtitle: 'ahmed.benali@hcmpro.com',
                             color: AppColors.primary,
                             onTap: () => _fillAccount(
@@ -224,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(height: 8),
                           _QuickLoginChip(
-                            label: '💼 Manager (CTO)',
+                            label: 'Manager (CTO)',
                             subtitle: 'youssef.tahiri@hcmpro.com',
                             color: AppColors.pending,
                             onTap: () => _fillAccount(
@@ -232,7 +232,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(height: 8),
                           _QuickLoginChip(
-                            label: '👤 Employee',
+                            label: 'Employee',
                             subtitle: 'fatima.zahra@hcmpro.com',
                             color: AppColors.accent,
                             onTap: () => _fillAccount(
@@ -245,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  '© 2026 HCM Pro. All rights reserved.',
+                  '(c) 2026 HCM Pro. All rights reserved.',
                   style: AppTextStyles.caption
                       .copyWith(color: Colors.white.withValues(alpha: 0.5)),
                 ),
@@ -292,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen>
           obscureText: _obscurePassword,
           onSubmitted: (_) => _login(),
           decoration: InputDecoration(
-            hintText: '••••••••',
+            hintText: '********',
             prefixIcon: const Icon(Icons.lock_outline_rounded,
                 color: AppColors.textSecondary, size: 20),
             suffixIcon: IconButton(

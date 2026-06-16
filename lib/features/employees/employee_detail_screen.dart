@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/data/mock_data.dart';
 import '../../core/models/employee.dart';
+import '../../core/services/app_repository.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class EmployeeDetailScreen extends StatelessWidget {
@@ -12,10 +12,7 @@ class EmployeeDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final employee = MockData.employees.firstWhere(
-      (e) => e.id == employeeId,
-      orElse: () => MockData.employees.first,
-    );
+    final employee = AppRepository.instance.employeeById(employeeId);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -40,7 +37,7 @@ class EmployeeDetailScreen extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {},
+        onPressed: () => _showMessageDialog(context, employee),
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.message_rounded, color: Colors.white),
         label: Text('Message',
@@ -62,7 +59,7 @@ class EmployeeDetailScreen extends StatelessWidget {
       actions: [
         IconButton(
           icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
-          onPressed: () {},
+          onPressed: () => _showActions(context, employee),
         ),
       ],
       flexibleSpace: FlexibleSpaceBar(
@@ -243,7 +240,7 @@ class EmployeeDetailScreen extends StatelessWidget {
   }
 
   Widget _buildLeaveCard(Employee employee) {
-    final leaves = MockData.leaveRequests
+    final leaves = AppRepository.instance.leaveRequests
         .where((l) => l.employeeId == employee.id)
         .toList();
 
@@ -338,7 +335,7 @@ class EmployeeDetailScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis)),
                     Flexible(
                       child: Text(
-                        '${fmt.format(l.startDate)} – ${fmt.format(l.endDate)}',
+                        '${fmt.format(l.startDate)} - ${fmt.format(l.endDate)}',
                         style: AppTextStyles.caption,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -398,6 +395,94 @@ class EmployeeDetailScreen extends StatelessWidget {
       ),
     );
   }
+
+  void _showMessageDialog(BuildContext context, Employee employee) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Message ${employee.firstName}', style: AppTextStyles.heading2),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            hintText: 'Write a short internal message...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              AppRepository.instance.addInfoNotification(
+                title: 'Message sent',
+                body: 'Message sent to ${employee.fullName}.',
+              );
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Message sent to ${employee.fullName}',
+                      style: AppTextStyles.body2.copyWith(color: Colors.white)),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showActions(BuildContext context, Employee employee) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.email_outlined, color: AppColors.primary),
+              title: const Text('Send email'),
+              subtitle: Text(employee.email),
+              onTap: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Email action prepared for ${employee.email}',
+                        style: AppTextStyles.body2.copyWith(color: Colors.white)),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_note_rounded, color: AppColors.accent),
+              title: const Text('View leave requests'),
+              onTap: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Recent leave requests are shown on this profile',
+                        style: AppTextStyles.body2.copyWith(color: Colors.white)),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _InfoRow2 extends StatelessWidget {
@@ -438,15 +523,15 @@ class _StatusChip extends StatelessWidget {
     switch (employee.status) {
       case EmployeeStatus.active:
         color = const Color(0xFF66BB6A);
-        label = '● Active';
+        label = 'Active';
         break;
       case EmployeeStatus.onLeave:
         color = const Color(0xFFFFA726);
-        label = '● On Leave';
+        label = 'On Leave';
         break;
       case EmployeeStatus.inactive:
         color = Colors.white38;
-        label = '● Inactive';
+        label = 'Inactive';
         break;
     }
     return Container(

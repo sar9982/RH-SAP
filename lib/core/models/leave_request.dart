@@ -27,6 +27,32 @@ class LeaveRequest {
     this.approvedBy,
   });
 
+  LeaveRequest copyWith({
+    String? id,
+    String? employeeId,
+    String? employeeName,
+    LeaveType? type,
+    LeaveStatus? status,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? reason,
+    DateTime? requestedAt,
+    String? approvedBy,
+  }) {
+    return LeaveRequest(
+      id: id ?? this.id,
+      employeeId: employeeId ?? this.employeeId,
+      employeeName: employeeName ?? this.employeeName,
+      type: type ?? this.type,
+      status: status ?? this.status,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      reason: reason ?? this.reason,
+      requestedAt: requestedAt ?? this.requestedAt,
+      approvedBy: approvedBy ?? this.approvedBy,
+    );
+  }
+
   int get durationDays => endDate.difference(startDate).inDays + 1;
 
   String get typeLabel {
